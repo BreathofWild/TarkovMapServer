@@ -156,6 +156,17 @@ body {
   font-size: 11px; color: #93c5fd; white-space: nowrap; text-shadow: 0 1px 2px #000;
 }
 
+#friends-layer {
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none;
+}
+.friend-pin {
+  position: absolute; transform: translate(-50%, -50%); z-index: 8; pointer-events: none;
+}
+.friend-pin .label {
+  position: absolute; top: 42px; left: 50%; transform: translateX(-50%);
+  font-size: 11px; color: #86efac; white-space: nowrap; text-shadow: 0 1px 2px #000;
+}
+
 #zoom-ctrl {
   position: absolute; right: 14px; bottom: 18px; display: flex; flex-direction: column; gap: 6px; z-index: 20;
 }
@@ -181,16 +192,18 @@ body {
 }
 
 /* ---------------- settings ---------------- */
-#settings-mask {
+#settings-mask, #id-mask {
   position: fixed; inset: 0; z-index: 80; background: rgba(8,10,14,.6);
   display: flex; align-items: center; justify-content: center;
 }
-#settings {
+#settings, #id-dialog {
   width: min(520px, 92vw); max-height: 86vh; overflow-y: auto;
   background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
   padding: 16px 18px; box-shadow: 0 12px 40px rgba(0,0,0,.6);
 }
-#settings h3 { font-size: 15px; color: var(--accent2); margin-bottom: 12px; position: relative; }
+#id-dialog { width: min(420px, 92vw); }
+#id-dialog .set-label { margin-bottom: 10px; line-height: 1.6; }
+#settings h3, #id-dialog h3 { font-size: 15px; color: var(--accent2); margin-bottom: 12px; position: relative; }
 #settings h3 .close { position: absolute; right: 0; top: -2px; cursor: pointer;
   color: var(--dim); font-size: 16px; background: none; border: none; }
 .set-group { margin-bottom: 14px; }

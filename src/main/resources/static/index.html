@@ -50,6 +50,7 @@
       <img id="floor-img" alt="">
       <svg id="area-layer"></svg>
       <div id="marker-layer"></div>
+      <div id="friends-layer"></div>
       <div id="player-pin" class="hidden">
         <svg viewBox="0 0 40 40" width="40" height="40">
           <circle cx="20" cy="20" r="16" fill="rgba(37,99,235,.25)" stroke="#3b82f6" stroke-width="2"/>
@@ -93,6 +94,20 @@
         <div class="set-actions">
           <button id="set-save" class="btn primary">保存</button>
           <span id="set-status"></span>
+        </div>
+      </div>
+    </div>
+
+    <div id="id-mask">
+      <div id="id-dialog" role="dialog" aria-label="联机 ID">
+        <h3>联机 ID</h3>
+        <div class="set-label">输入你的 ID：定位成功后会把你的位置同步到服务器，队友进入地图即可看到你（箭头下方显示 ID）</div>
+        <div class="set-row">
+          <input id="id-input" type="text" maxlength="24" autocomplete="off" spellcheck="false"
+                 placeholder="例如：小明">
+        </div>
+        <div class="set-actions">
+          <button id="id-ok" class="btn primary">进入地图</button>
         </div>
       </div>
     </div>

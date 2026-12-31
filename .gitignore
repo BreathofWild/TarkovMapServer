@@ -26,6 +26,9 @@ replay_pid*
 # Maven build output
 target/
 
+# Runtime state
+data/players.json
+
 # Local toolchain
 .toolchain/
 

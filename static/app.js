@@ -14,6 +14,8 @@ const state = {
   auto: false, autoTimer: null, lastPosTime: 0,
   popupMarker: null,
   config: null,                       // /api/config 运行时配置
+  myId: "",                           // 联机 ID
+  friends: new Map(),                 // 其他玩家位置 id -> PlayerState
 };
 
 const LS = {
@@ -21,10 +23,12 @@ const LS = {
   cats: "tarkov_map_cats",
   tasks: "tarkov_map_tasks",
   scale: "tarkov_map_scale",
+  pid: "tarkov_map_player_id",
 };
 
 // ------------------------------------------------------------------ init
 async function init() {
+  bindIdDialog();
   try {
     const res = await fetch("/api/maps");
     state.maps = await res.json();
@@ -54,6 +58,8 @@ async function init() {
   bindAuto();
   bindControls();
   bindSettings();
+  pollPlayers();
+  setInterval(pollPlayers, 2000);
 }
 
 async function loadMap(id) {
@@ -109,6 +115,7 @@ function setFloor(key) {
   $("area-layer").style.height = f.height + "px";
   hidePopup();
   renderMarkers();
+  renderFriends();
   fitView();
 }
 
@@ -389,7 +396,7 @@ let dragJustEnded = false;
 function bindViewport() {
   const vp = $("viewport");
   vp.addEventListener("wheel", (e) => {
-    if (e.target.closest("#settings-mask") || e.target.closest("#popup")) return;
+    if (e.target.closest("#settings-mask") || e.target.closest("#id-mask") || e.target.closest("#popup")) return;
     e.preventDefault();
     const r = vp.getBoundingClientRect();
     zoomAt(e.deltaY < 0 ? 1.18 : 1 / 1.18, e.clientX - r.left, e.clientY - r.top);
@@ -400,7 +407,7 @@ function bindViewport() {
     if (e.button !== 0) return;
     dragJustEnded = false;
     // 交互控件上不启动拖拽，保证设置面板/缩放按钮/弹窗的点击正常
-    if (e.target.closest("button, input, select, textarea, a, #popup, #settings-mask")) return;
+    if (e.target.closest("button, input, select, textarea, a, #popup, #settings-mask, #id-mask")) return;
     dragging = true; moved = false;
     lx = e.clientX; ly = e.clientY;
     vp.classList.add("dragging");
@@ -591,6 +598,7 @@ function applyLocate(r, auto) {
     conf: r.confidence,
   };
   showPlayer(player, !auto || needRecenter(player));
+  pushMyState();
   toast(`${auto ? "已自动定位" : "已定位"}：${r.gameX}, ${r.gameY}, ${r.gameZ}`);
 }
 
@@ -610,9 +618,16 @@ function showPlayer(p, center) {
   pin.style.top = p.svgY + "px";
   const svg = pin.querySelector("svg");
   svg.style.transform = `rotate(${p.arrowAngle}deg)`;
-  $("player-label").textContent = `我 (${p.gameX}, ${p.gameZ})`;
+  refreshPlayerLabel();
   $("zoom-player").classList.remove("hidden");
   if (center) centerOnPlayer();
+}
+
+/** 箭头下方文字：ID + 坐标 */
+function refreshPlayerLabel() {
+  if (!state.player) return;
+  $("player-label").textContent =
+    `${state.myId || "我"} (${state.player.gameX}, ${state.player.gameZ})`;
 }
 
 function centerOnPlayer() {
@@ -636,6 +651,76 @@ async function pollLatest(initial) {
       setStatus("等待新截图…（游戏内按 PrtSc 截图）");
     }
   } catch (e) { /* ignore */ }
+}
+
+// ------------------------------------------------------------------ multiplayer
+/** 进入网页即弹出 ID 输入框（预填上次的 ID），Enter 或按钮确认 */
+function bindIdDialog() {
+  const inp = $("id-input");
+  inp.value = localStorage.getItem(LS.pid) || "";
+  $("id-mask").classList.remove("hidden");
+  const confirm = () => {
+    const id = inp.value.trim();
+    if (!id) return;
+    state.myId = id;
+    localStorage.setItem(LS.pid, id);
+    $("id-mask").classList.add("hidden");
+    refreshPlayerLabel();
+    pushMyState();
+    inp.blur();
+  };
+  $("id-ok").addEventListener("click", confirm);
+  inp.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") confirm();
+  });
+}
+
+/** 定位成功后把自己的位置上报服务器，队友进入地图即可看到 */
+function pushMyState() {
+  const p = state.player;
+  if (!state.myId || !p) return;
+  fetch("/api/players/locate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      id: state.myId, mapId: p.mapId, floor: p.floor,
+      x: p.svgX, y: p.svgY, arrowAngle: p.arrowAngle,
+      gameX: p.gameX, gameY: p.gameY, gameZ: p.gameZ,
+    }),
+  }).catch(() => {});
+}
+
+async function pollPlayers() {
+  try {
+    const res = await fetch("/api/players");
+    const list = await res.json();
+    state.friends = new Map();
+    (Array.isArray(list) ? list : []).forEach((p) => {
+      if (p && p.id && p.id !== state.myId) state.friends.set(p.id, p);
+    });
+    renderFriends();
+  } catch (e) { /* ignore */ }
+}
+
+function renderFriends() {
+  const layer = $("friends-layer");
+  layer.innerHTML = "";
+  if (!state.detail || !state.floor) return;
+  for (const p of state.friends.values()) {
+    if (p.mapId !== state.detail.id || p.floor !== state.floor.key) continue;
+    const el = document.createElement("div");
+    el.className = "friend-pin";
+    el.style.left = p.x + "px";
+    el.style.top = p.y + "px";
+    el.innerHTML =
+      `<svg viewBox="0 0 40 40" width="40" height="40" style="transform:rotate(${p.arrowAngle || 0}deg)">` +
+      `<circle cx="20" cy="20" r="16" fill="rgba(34,197,94,.25)" stroke="#22c55e" stroke-width="2"/>` +
+      `<path d="M20 6 L26 24 L20 20 L14 24 Z" fill="#fff" stroke="#16a34a" stroke-width="1.5"/></svg>` +
+      `<div class="label"></div>`;
+    el.querySelector(".label").textContent =
+      `${p.id} (${p.gameX ?? "?"}, ${p.gameZ ?? "?"})`;
+    layer.appendChild(el);
+  }
 }
 
 // ------------------------------------------------------------------ hotkey

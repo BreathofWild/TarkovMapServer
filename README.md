@@ -21,6 +21,7 @@ run.bat       :: 启动服务
 | 自动定位 | **默认开启**：自动读取截图目录取新截图并标记位置，游戏内按 `PrtSc` 即刷新（按钮可暂停/恢复） |
 | 跨图识别 | 勾选后不锁定当前地图，由服务端自动判断所在地图 |
 | 缩放/平移 | 滚轮缩放、拖拽平移、右下角按钮 |
+| 多人联机 | 进入网页输入 ID；定位成功后自动上报位置，队友进入地图即可互相看到（绿色箭头 + 对方 ID） |
 | 设置 | 右上角「⚙ 设置」：截图目录自定义 / 自动识别 / 快捷键录制 |
 
 截图目录默认 `文档\Escape from Tarkov\Screenshots`，推荐在「⚙ 设置」里改（支持**自动识别**候选目录，
@@ -77,6 +78,7 @@ overlay\start.bat   :: 2. 启动悬浮窗（首次会安装 Electron 依赖，�
 ```
 data/maps.json          外部地图数据（优先于 jar 内置，更新后重启即可生效）
 data/config.json        运行时配置（截图目录/热键，前端设置面板写入）
+data/players.json       多人联机玩家位置（服务端自动维护）
 static/                 外部前端文件（优先于 jar 内置，改完刷新浏览器即可）
 overlay/                Electron 游戏内悬浮窗（start.bat 启动）
 tools/fetch_wiki_data.py  重新抓取 wiki 底图/标点/标定
@@ -97,6 +99,8 @@ tools/test_locate.py      定位精度测试（需服务已启动）
 - `POST /api/locate` — `{"filename": "截图文件名", "mapId": "可选，锁定地图"}` → 坐标/楼层/朝向/候选地图
 - `GET /api/locate/latest` — 监听到的最新定位（自动定位轮询用）
 - `POST /api/locate/scan` — 立即扫描一次截图目录
+- `GET /api/players` — 全部玩家最新位置（多人联机同步用，前端每 2s 轮询）
+- `POST /api/players/locate` — 上报自己的位置 `{"id","mapId","floor","x","y","arrowAngle","gameX","gameY","gameZ"}`
 - `GET /api/config` — 运行时配置（截图目录 / 悬浮窗热键）
 - `POST /api/config` — 保存配置（截图目录变更会立即重启监听）
 - `POST /api/config/detect-screenshots` — 自动识别截图目录候选
