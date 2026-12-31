@@ -13,7 +13,6 @@ const state = {
   player: null,        // {mapId,floor,svgX,svgY,arrowAngle,gameX,gameY,gameZ}
   auto: false, autoTimer: null, lastPosTime: 0,
   popupMarker: null,
-  miniScale: 0, miniFloorKey: null,   // 小地图: 每世界像素对应的小地图像素 / 已同步楼层
   config: null,                       // /api/config 运行时配置
 };
 
@@ -54,7 +53,6 @@ async function init() {
   bindViewport();
   bindAuto();
   bindControls();
-  bindHotkeys();
   bindSettings();
 }
 
@@ -111,7 +109,6 @@ function setFloor(key) {
   $("area-layer").style.height = f.height + "px";
   hidePopup();
   renderMarkers();
-  syncMinimap();
   fitView();
 }
 
@@ -331,6 +328,7 @@ function renderMarkers() {
       el.appendChild(lbl);
     }
     el.addEventListener("click", (ev) => {
+      if (dragJustEnded) return;
       ev.stopPropagation();
       openPopup(m, ev.clientX, ev.clientY);
     });
@@ -359,7 +357,6 @@ function applyTransform() {
   $("world").style.transform =
     `translate(${state.tx}px, ${state.ty}px) scale(${state.scale})`;
   if (state.popupMarker) repositionPopup();
-  updateMinimap();
 }
 
 function fitView() {
@@ -386,9 +383,13 @@ function zoomAt(factor, cx, cy) {
   applyTransform();
 }
 
+// 拖拽收尾时浏览器会向按下/抬起的元素补发一次 click，置位以忽略它，避免误开标点弹窗
+let dragJustEnded = false;
+
 function bindViewport() {
   const vp = $("viewport");
   vp.addEventListener("wheel", (e) => {
+    if (e.target.closest("#settings-mask") || e.target.closest("#popup")) return;
     e.preventDefault();
     const r = vp.getBoundingClientRect();
     zoomAt(e.deltaY < 0 ? 1.18 : 1 / 1.18, e.clientX - r.left, e.clientY - r.top);
@@ -397,12 +398,16 @@ function bindViewport() {
   let dragging = false, lx = 0, ly = 0, moved = false;
   vp.addEventListener("pointerdown", (e) => {
     if (e.button !== 0) return;
+    dragJustEnded = false;
+    // 交互控件上不启动拖拽，保证设置面板/缩放按钮/弹窗的点击正常
+    if (e.target.closest("button, input, select, textarea, a, #popup, #settings-mask")) return;
     dragging = true; moved = false;
     lx = e.clientX; ly = e.clientY;
     vp.classList.add("dragging");
-    vp.setPointerCapture(e.pointerId);
   });
-  vp.addEventListener("pointermove", (e) => {
+  // move/up 挂在 window 上代替 setPointerCapture：指针捕获会把 click 重定向到视口，
+  // 导致视口内所有按钮与标点都点不动（设置面板、缩放按钮、标点弹窗全部失效）
+  window.addEventListener("pointermove", (e) => {
     if (!dragging) return;
     const dx = e.clientX - lx, dy = e.clientY - ly;
     if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
@@ -410,12 +415,14 @@ function bindViewport() {
     lx = e.clientX; ly = e.clientY;
     applyTransform();
   });
-  vp.addEventListener("pointerup", (e) => {
+  window.addEventListener("pointerup", (e) => {
+    if (!dragging) return;
     dragging = false;
     vp.classList.remove("dragging");
-    if (!moved && !e.target.closest(".marker") && !e.target.closest("#popup")) hidePopup();
+    if (moved) { dragJustEnded = true; return; }
+    if (!e.target.closest(".marker") && !e.target.closest("#popup")) hidePopup();
   });
-  vp.addEventListener("pointercancel", () => {
+  window.addEventListener("pointercancel", () => {
     dragging = false; vp.classList.remove("dragging");
   });
 }
@@ -605,7 +612,6 @@ function showPlayer(p, center) {
   svg.style.transform = `rotate(${p.arrowAngle}deg)`;
   $("player-label").textContent = `我 (${p.gameX}, ${p.gameZ})`;
   $("zoom-player").classList.remove("hidden");
-  updateMinimap();
   if (center) centerOnPlayer();
 }
 
@@ -632,9 +638,7 @@ async function pollLatest(initial) {
   } catch (e) { /* ignore */ }
 }
 
-// ------------------------------------------------------------------ minimap
-const MINI_W = 200, MINI_MAX_H = 170;
-
+// ------------------------------------------------------------------ hotkey
 /** 事件 -> 组合键字符串（与录制器、Electron accelerator 同格式），修饰键单独按下返回 null */
 function comboFromEvent(e) {
   const key = e.key;
@@ -651,80 +655,19 @@ function comboFromEvent(e) {
   return [...mods, k].join("+");
 }
 
-function bindHotkeys() {
-  document.addEventListener("keydown", (e) => {
-    const combo = comboFromEvent(e);
-    if (!combo) return;
-    const want = (state.config && state.config.pageHotkey) || "m";
-    if (combo.toLowerCase() !== want.toLowerCase()) return;
-    const t = e.target;
-    const inField = t && (t.tagName === "INPUT" || t.tagName === "SELECT" ||
-                          t.tagName === "TEXTAREA" || t.isContentEditable);
-    // 单键在输入框里不触发（防打字误触），组合键放行
-    if (inField && !combo.includes("+")) return;
-    const mm = $("minimap");
-    const show = mm.classList.contains("hidden");
-    mm.classList.toggle("hidden", !show);
-    if (show) { syncMinimap(); updateMinimap(); }
-  });
-}
-
-/** 楼层变化时更新小地图底图与缩放比 */
-function syncMinimap() {
-  if (!state.floor || state.miniFloorKey === state.floor.key) return;
-  state.miniFloorKey = state.floor.key;
-  const f = state.floor;
-  let w = MINI_W, h = w * f.height / f.width;
-  if (h > MINI_MAX_H) { h = MINI_MAX_H; w = h * f.width / f.height; }
-  const img = $("minimap-img");
-  img.src = f.file;
-  img.width = Math.round(w);
-  img.height = Math.round(h);
-  state.miniScale = w / f.width;
-}
-
-/** 反算主视口可见区域并刷新小地图上的视口框与玩家点 */
-function updateMinimap() {
-  const mm = $("minimap");
-  if (mm.classList.contains("hidden") || !state.floor || !state.miniScale) return;
-  const k = state.miniScale;
-  const vp = $("viewport");
-  const imgW = state.floor.width * k, imgH = state.floor.height * k;
-
-  const x = -state.tx / state.scale * k;
-  const y = -state.ty / state.scale * k;
-  const rx = clamp(x, 0, imgW);
-  const ry = clamp(y, 0, imgH);
-  const rect = $("minimap-rect");
-  rect.style.left = rx + "px";
-  rect.style.top = ry + "px";
-  rect.style.width = Math.max(2, clamp(x + vp.clientWidth / state.scale * k, 0, imgW) - rx) + "px";
-  rect.style.height = Math.max(2, clamp(y + vp.clientHeight / state.scale * k, 0, imgH) - ry) + "px";
-
-  const dot = $("minimap-player");
-  const onFloor = !!(state.player && state.player.floor === state.floor.key);
-  dot.classList.toggle("hidden", !onFloor);
-  if (onFloor) {
-    dot.style.left = state.player.svgX * k + "px";
-    dot.style.top = state.player.svgY * k + "px";
-  }
-}
-
 // ------------------------------------------------------------------ settings
 function bindSettings() {
   $("settings-btn").addEventListener("click", openSettings);
   $("set-close").addEventListener("click", () => $("settings-mask").classList.add("hidden"));
   $("set-detect").addEventListener("click", detectDirs);
   $("set-save").addEventListener("click", saveSettings);
-  $("set-overlay-hk").addEventListener("click", (e) => recordHotkey(e.currentTarget, true));
-  $("set-page-hk").addEventListener("click", (e) => recordHotkey(e.currentTarget, false));
+  $("set-overlay-hk").addEventListener("click", (e) => recordHotkey(e.currentTarget));
 }
 
 function openSettings() {
   const c = state.config || {};
   $("set-dir").value = c.screenshotsDirOverridden ? (c.screenshotsDir || "") : "";
   $("set-overlay-hk").textContent = c.overlayHotkey || "Ctrl+Alt+M";
-  $("set-page-hk").textContent = c.pageHotkey || "m";
   $("detect-list").classList.add("hidden");
   $("set-status").textContent = "";
   $("set-status").classList.remove("err");
@@ -777,10 +720,10 @@ function renderDetect(list) {
   box.classList.remove("hidden");
 }
 
-/** 点击后按键录制组合键；requireModifier=true 时必须含 Ctrl/Alt/Shift；Esc 取消 */
-function recordHotkey(btn, requireModifier) {
+/** 点击后按键录制热键（任意键或组合键）；Esc 取消 */
+function recordHotkey(btn) {
   const prev = btn.textContent;
-  btn.textContent = "请按下组合键…（Esc 取消）";
+  btn.textContent = "请按下新按键…（Esc 取消）";
   btn.classList.add("recording");
   const stop = () => {
     document.removeEventListener("keydown", handler, true);
@@ -793,19 +736,14 @@ function recordHotkey(btn, requireModifier) {
     const combo = comboFromEvent(e);
     if (!combo) return;
     stop();
-    if (requireModifier && !combo.includes("+")) {
-      btn.textContent = prev;
-      setSetStatus("悬浮窗热键需含 Ctrl/Alt/Shift（避免误触）", true);
-      return;
-    }
     btn.textContent = combo;
   };
   document.addEventListener("keydown", handler, true);
 }
 
 async function saveSettings() {
-  const hkBtns = [$("set-overlay-hk"), $("set-page-hk")];
-  if (hkBtns.some((b) => b.classList.contains("recording"))) {
+  const hkBtn = $("set-overlay-hk");
+  if (hkBtn.classList.contains("recording")) {
     setSetStatus("请先完成/取消热键录制", true);
     return;
   }
@@ -814,8 +752,7 @@ async function saveSettings() {
   try {
     const body = {
       screenshotsDir: $("set-dir").value.trim(),
-      overlayHotkey: $("set-overlay-hk").textContent,
-      pageHotkey: $("set-page-hk").textContent,
+      overlayHotkey: hkBtn.textContent,
     };
     const res = await fetch("/api/config", {
       method: "POST",

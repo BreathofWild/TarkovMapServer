@@ -32,7 +32,6 @@ public class ConfigController {
         out.put("screenshotsDir", config.getScreenshotsDir());
         out.put("screenshotsDirOverridden", config.isScreenshotsDirOverridden());
         out.put("overlayHotkey", config.getOverlayHotkey());
-        out.put("pageHotkey", config.getPageHotkey());
         return out;
     }
 
@@ -42,8 +41,7 @@ public class ConfigController {
         Map<String, String> b = body == null ? Map.of() : body;
         boolean dirChanged = config.update(
                 b.containsKey("screenshotsDir") ? b.get("screenshotsDir") : null,
-                b.get("overlayHotkey"),
-                b.get("pageHotkey"));
+                b.get("overlayHotkey"));
         if (dirChanged) {
             watcher.restart();
         }
