@@ -1,0 +1,12 @@
+{
+  "name": "tarkov-map-overlay",
+  "version": "1.0.0",
+  "description": "塔科夫本地地图悬浮窗（透明置顶 + 全局热键）",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^33.0.0"
+  }
+}

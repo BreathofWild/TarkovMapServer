@@ -1,0 +1,57 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  background: transparent;
+  font: 13px/1.4 "Segoe UI", "Microsoft YaHei", sans-serif;
+  color: #d7dde8;
+  user-select: none;
+}
+
+#ov-head {
+  display: flex; align-items: center; gap: 8px;
+  height: 30px; padding: 0 6px 0 10px;
+  background: rgba(18,21,28,.92);
+  border: 1px solid #2d3546; border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  -webkit-app-region: drag;
+}
+#ov-mapname { font-weight: 600; color: #f59e0b; font-size: 12px; white-space: nowrap; }
+#ov-hotkey { font-size: 10px; color: #8b94a7; background: #222836;
+  padding: 1px 6px; border-radius: 8px; white-space: nowrap; }
+.ov-spacer { flex: 1 1 auto; }
+#ov-head button {
+  -webkit-app-region: no-drag;
+  width: 22px; height: 22px; border: none; border-radius: 5px;
+  background: transparent; color: #8b94a7; font-size: 13px; cursor: pointer;
+}
+#ov-head button:hover { background: #2d3546; color: #fff; }
+#ov-quit:hover { background: #7f1d1d; color: #fecaca; }
+
+#ov-view {
+  position: relative; height: calc(100% - 30px); overflow: hidden;
+  background: rgba(11,13,18,.82);
+  border: 1px solid #2d3546; border-top: none;
+  border-radius: 0 0 8px 8px;
+  cursor: grab;
+}
+#ov-view.dragging { cursor: grabbing; }
+#ov-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+#ov-floor { display: block; position: absolute; left: 0; top: 0; pointer-events: none;
+  -webkit-user-drag: none; }
+#ov-areas { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+#ov-markers { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+#ov-markers .m { position: absolute; transform: translate(-50%, -50%); pointer-events: none; }
+#ov-markers .m img { width: 20px; height: 20px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.8)); }
+#ov-markers .m .dot { width: 11px; height: 11px; border-radius: 50%;
+  border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.8); }
+
+#ov-player { position: absolute; transform: translate(-50%, -50%); z-index: 8;
+  pointer-events: none; }
+
+#ov-status {
+  position: absolute; left: 8px; bottom: 6px; font-size: 11px; color: #93c5fd;
+  background: rgba(0,0,0,.45); padding: 2px 8px; border-radius: 6px;
+  pointer-events: none; max-width: calc(100% - 16px);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.hidden { display: none !important; }

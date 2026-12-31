@@ -1,0 +1,27 @@
+[OK  ] locked 海关     ZB-1013                    dist=   2.2px floor=-1(wiki -1)
+[WARN] auto   海关     ZB-1013                    first=灯塔 top3_has_true=False
+[OK  ] locked 海关     ZB-1011                    dist=   5.8px floor=-1(wiki -1)
+[OK  ] auto   海关     ZB-1011                    first=海关 top3_has_true=True
+[OK  ] locked 森林     ZB-016                     dist=   2.8px floor=-1(wiki -1)
+[WARN] auto   森林     ZB-016                     first=海岸线 top3_has_true=True
+[OK  ] locked 森林     ZB-014                     dist=   2.3px floor=-1(wiki -1)
+[WARN] auto   森林     ZB-014                     first=海关 top3_has_true=False
+[OK  ] locked 储备站    D-2                        dist=   3.5px floor=-1(wiki -1)
+[WARN] auto   储备站    D-2                        first=海岸线 top3_has_true=False
+[OK  ] 无坐标文件名
+[OK  ] 越界坐标
+
+--- nearest-marker validation (all maps with exits data) ---
+[OK  ] 中心区      hit=6 miss=1 sample_misses=Mira Ave (Flare)->Mira 大道（信号弹） d=69
+[OK  ] 工厂       hit=8 miss=2 sample_misses=Med Tent Gate->医疗帐篷大门 d=68; Gate 2->走私者小道 d=244
+[OK  ] 海关       hit=22 miss=6 sample_misses=RUAF Roadblock->医疗楼外大门 d=165; RUAF Roadblock->医疗楼外大门 d=163; Factory Shacks->地下室锅炉房（合作撤离） d=218
+[OK  ] 森林       hit=19 miss=1 sample_misses=RUAF Gate->RUAF大门 d=62
+[OK  ] 灯塔       hit=12 miss=0 sample_misses=
+[OK  ] 海岸线      hit=16 miss=3 sample_misses=Svetliy Dead End->隧道 d=208; CCP Temporary->前往终点站 d=149; Ruined House Fence->前往灯塔 d=191
+[OK  ] 立交桥      hit=7 miss=2 sample_misses=Path to River (Flare)->河畔之路（信号弹） d=504; Hole in the Fence->Scav 营地（合作撤离点） d=259
+[OK  ] 储备站      hit=11 miss=0 sample_misses=
+[OK  ] 塔科夫街区    hit=18 miss=1 sample_misses=Klimov Street (Flare)->前往中心区 d=126
+[OK  ] 实验室      hit=5 miss=2 sample_misses=Hangar Gate->库房大门 d=164; Parking Gate->停车场大门 d=161
+
+locked accuracy : 5/5 (dist<60px & floor)
+auto recall@top3: 2/5
