@@ -13,11 +13,7 @@
   <div id="floor-bar" class="floor-bar"></div>
 
   <div class="locate-box">
-    <input id="locate-input" type="text"
-           placeholder="粘贴游戏截图文件名（或拖入截图）后回车"
-           autocomplete="off" spellcheck="false">
-    <button id="locate-btn" class="btn primary">定位</button>
-    <button id="auto-btn" class="btn" title="自动读取截图目录中的最新截图">自动定位</button>
+    <button id="auto-btn" class="btn on" title="自动读取截图目录中的最新截图（默认开启）">自动定位中…</button>
     <label class="cross-map" title="勾选后不锁定当前地图，由服务端自动识别所在地图">
       <input type="checkbox" id="cross-map"> 跨图识别
     </label>
@@ -116,7 +112,6 @@
     </div>
 
     <div id="toast" class="hidden"></div>
-    <div id="drop-hint" class="hidden">松开以定位该截图</div>
     <div id="loading">加载地图数据…</div>
   </main>
 </div>

@@ -52,7 +52,7 @@ async function init() {
   $("loading").classList.add("hidden");
 
   bindViewport();
-  bindLocate();
+  bindAuto();
   bindControls();
   bindHotkeys();
   bindSettings();
@@ -532,56 +532,31 @@ function floorName(key) {
 }
 
 // ------------------------------------------------------------------ locate
-function bindLocate() {
-  const input = $("locate-input");
-  $("locate-btn").addEventListener("click", () => doLocate(input.value));
-  input.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") doLocate(input.value);
-  });
+/** 自动定位默认开启：打开页面即轮询服务端，取截图目录取最新截图的结果 */
+function bindAuto() {
   $("auto-btn").addEventListener("click", toggleAuto);
-
-  // 拖入截图文件(只读取文件名)
-  const vp = $("viewport");
-  let dragDepth = 0;
-  vp.addEventListener("dragenter", (e) => {
-    e.preventDefault(); dragDepth++; $("drop-hint").classList.remove("hidden");
-  });
-  vp.addEventListener("dragover", (e) => e.preventDefault());
-  vp.addEventListener("dragleave", () => {
-    if (--dragDepth <= 0) { dragDepth = 0; $("drop-hint").classList.add("hidden"); }
-  });
-  vp.addEventListener("drop", (e) => {
-    e.preventDefault(); dragDepth = 0;
-    $("drop-hint").classList.add("hidden");
-    const f = e.dataTransfer?.files?.[0];
-    if (f) {
-      input.value = f.name;
-      doLocate(f.name);
-    }
-  });
+  startAuto();
 }
 
-async function doLocate(filename) {
-  filename = (filename || "").trim();
-  if (!filename) {
-    setStatus("请粘贴游戏截图文件名", true);
-    return;
-  }
-  setStatus("定位中…");
-  try {
-    const crossMap = $("cross-map").checked;
-    const res = await fetch("/api/locate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        filename,
-        mapId: crossMap || !state.detail ? null : state.detail.id,
-      }),
-    });
-    const r = await res.json();
-    handleLocateResult(r, false);
-  } catch (e) {
-    setStatus("定位请求失败: " + e, true);
+function startAuto() {
+  if (state.auto) return;
+  state.auto = true;
+  $("auto-btn").classList.add("on");
+  $("auto-btn").textContent = "自动定位中…";
+  pollLatest(true);
+  state.autoTimer = setInterval(() => pollLatest(false), 1500);
+}
+
+function toggleAuto() {
+  if (state.auto) {
+    state.auto = false;
+    clearInterval(state.autoTimer);
+    state.autoTimer = null;
+    $("auto-btn").classList.remove("on");
+    $("auto-btn").textContent = "自动定位";
+    setStatus("");
+  } else {
+    startAuto();
   }
 }
 
@@ -642,20 +617,6 @@ function centerOnPlayer() {
   state.tx = vp.clientWidth / 2 - state.player.svgX * target;
   state.ty = vp.clientHeight / 2 - state.player.svgY * target;
   applyTransform();
-}
-
-function toggleAuto() {
-  const btn = $("auto-btn");
-  state.auto = !state.auto;
-  btn.classList.toggle("on", state.auto);
-  btn.textContent = state.auto ? "自动定位中…" : "自动定位";
-  if (state.auto) {
-    pollLatest(true);
-    state.autoTimer = setInterval(() => pollLatest(false), 1500);
-  } else {
-    clearInterval(state.autoTimer);
-    state.autoTimer = null;
-  }
 }
 
 async function pollLatest(initial) {
