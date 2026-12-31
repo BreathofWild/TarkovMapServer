@@ -4,9 +4,26 @@ const { app, BrowserWindow, globalShortcut, ipcMain, screen, dialog } = require(
 const path = require("path");
 const fs = require("fs");
 
-const PORT = process.env.TARKOV_MAP_PORT || 8080;
-const SERVER = `http://127.0.0.1:${PORT}`;
+const SERVER = resolveServer();
 const BOUNDS_FILE = path.join(__dirname, "bounds.json");
+
+/**
+ * 悬浮窗连接的地图服务地址，优先级：
+ * overlay/config.json 的 "server" > 环境变量 TARKOV_MAP_SERVER > 本机8080。
+ * 局域网其他电脑使用时，把 config.json 改成 http://<服务端IP>:8080。
+ */
+function resolveServer() {
+  try {
+    const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, "config.json"), "utf8"));
+    if (cfg && typeof cfg.server === "string" && cfg.server.trim()) {
+      return cfg.server.trim().replace(/\/+$/, "");
+    }
+  } catch (e) { /* 无 config.json 时走默认 */ }
+  if (process.env.TARKOV_MAP_SERVER) {
+    return process.env.TARKOV_MAP_SERVER.trim().replace(/\/+$/, "");
+  }
+  return `http://127.0.0.1:${process.env.TARKOV_MAP_PORT || 8080}`;
+}
 
 let win = null;
 let currentHotkey = null;
@@ -21,6 +38,7 @@ if (!app.requestSingleInstanceLock()) {
 
 function main() {
   app.whenReady().then(async () => {
+    console.log(`[overlay] server: ${SERVER}`);
     const cfg = await fetchConfig();
     createWindow(cfg);
     applyHotkey(cfg && cfg.overlayHotkey);

@@ -37,3 +37,6 @@ target/
 # Node / Python
 overlay/node_modules/
 tools/__pycache__/
+
+# Tool scratch space
+tools/zoomtmp/

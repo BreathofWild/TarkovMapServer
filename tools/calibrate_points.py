@@ -30,15 +30,14 @@ FILE_BY_NAME = {
 # 地图名 -> [(标签, new_x%, new_y%), ...]  在 grid_<地图>.jpg 下半部分(NEW panel)读取
 # 标签 = wiki 撤离点名称(或其子串), 与新图底部图例对照后填写
 CONTROL_POINTS = {
-    # ===== 工厂 (新图为四层拼接, 仅标定"一层"视图区域) =====
+    # ===== 工厂 (新图为四层拼接, 仅标定"一层"视图区域; 徽章坐标经颜色检测) =====
     "工厂": [
-        ("3号门", 51.0, 47.5),
-        ("庭院大门", 50.3, 54.5),
-        ("前往森林", 50.5, 56.0),
-        ("前往海关", 61.5, 54.5),
-        ("监控地堡大门", 62.5, 61.0),
-        ("医疗帐篷大门", 57.5, 64.5),
-        ("0号门", 51.5, 72.0),
+        ("3号门", 49.745, 20.195),
+        ("庭院大门", 48.79, 32.74),
+        ("前往森林", 48.79, 34.7),
+        ("0号门", 51.06, 65.34),
+        ("前往海关", 70.81, 33.88),
+        ("医疗帐篷大门", 71.98, 48.41),
     ],
     # ===== 海关 =====
     "海关": [
@@ -83,11 +82,21 @@ def wiki_extract_markers(m):
 
 def find_candidates(label, wiki_by_name):
     if label in wiki_by_name:
-        return wiki_by_name[label]
-    for t, pts in wiki_by_name.items():
-        if (label and t) and (label in t or t in label):
-            return pts
-    return None
+        pts = wiki_by_name[label]
+    else:
+        pts = None
+        for t, p in wiki_by_name.items():
+            if (label and t) and (label in t or t in label):
+                pts = p
+                break
+    if not pts:
+        return None
+    # 去除重复坐标 (PMC/SCAV 双图标同点)
+    uniq = []
+    for p in pts:
+        if p not in uniq:
+            uniq.append(p)
+    return uniq
 
 
 def fit_affine(src, dst):
@@ -188,7 +197,7 @@ def calibrate_one(m, points, new_w, new_h, lines):
             cn.append((nx, ny))
             cw.append(wp)
             cl.append(lab)
-        if len(cn) < 6:
+        if len(cn) < 4:
             break
         try:
             T_try, mask_try = fit_affine_ransac(cn, cw, thresh=40.0)

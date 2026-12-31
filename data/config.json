@@ -1,5 +1,5 @@
 {
-  "screenshotsDir" : "C:/Users/Administrator/AppData/Local/Temp/2/tarkov-shots",
-  "overlayHotkey" : "Ctrl+Alt+J",
-  "pageHotkey" : "K"
+  "screenshotsDir" : null,
+  "overlayHotkey" : "Ctrl+Alt+M",
+  "pageHotkey" : "m"
 }
